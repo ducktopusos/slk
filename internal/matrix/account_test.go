@@ -3,10 +3,14 @@
 package matrix
 
 import (
+	"bytes"
+	"context"
 	"errors"
 	"fmt"
+	"path/filepath"
 	"testing"
 
+	"github.com/rs/zerolog"
 	"maunium.net/go/mautrix/crypto"
 	"maunium.net/go/mautrix/id"
 )
@@ -60,5 +64,18 @@ func TestExplainVerifyError(t *testing.T) {
 		if !errors.Is(got, tc.err) {
 			t.Errorf("%s: %v lost the original error %v", tc.name, got, tc.err)
 		}
+	}
+}
+
+func TestImportKeys_InvalidExport(t *testing.T) {
+	b, err := Open(filepath.Join(t.TempDir(), "matrix.db"), bytes.Repeat([]byte{1}, 32), zerolog.Nop())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer b.Stop()
+
+	_, _, err = b.ImportKeys(context.Background(), "pass", []byte("not an export"))
+	if err == nil {
+		t.Fatal("expected error for invalid export data")
 	}
 }
